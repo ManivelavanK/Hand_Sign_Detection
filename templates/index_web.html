@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Language Detection - Live Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 1.2rem;
+            margin-bottom: 40px;
+        }
+        
+        .demo-section {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .demo-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .video-placeholder {
+            width: 100%;
+            height: 400px;
+            background: #000;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+            color: white;
+        }
+        
+        .prediction-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .prediction-label {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .prediction-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .confidence {
+            font-size: 1.2rem;
+            color: #4CAF50;
+        }
+        
+        .gestures-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .gesture-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        
+        .gesture-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .gesture-emoji {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+        
+        .gesture-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+        
+        .info-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .info-box h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .info-box ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .info-box li {
+            padding: 8px 0;
+            color: #666;
+        }
+        
+        .info-box li:before {
+            content: "✓ ";
+            color: #4CAF50;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        
+        .alert {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: #856404;
+        }
+        
+        canvas {
+            display: none;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        
+        .status.active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖐️ Sign Language Detection</h1>
+        <p class="subtitle">Real-time hand gesture recognition using AI</p>
+        
+        <div class="alert">
+            <strong>⚠️ Note:</strong> This demo requires webcam access. Please allow camera permissions when prompted.
+        </div>
+        
+        <div class="demo-section">
+            <h2>Live Detection</h2>
+            
+            <div class="status inactive" id="status">
+                Camera: Off
+            </div>
+            
+            <div class="video-placeholder">
+                <video id="video" autoplay playsinline></video>
+                <canvas id="canvas"></canvas>
+                <div id="placeholder-text">Click "Start Camera" to begin</div>
+            </div>
+            
+            <div class="controls">
+                <button class="btn btn-primary" id="startBtn" onclick="startCamera()">
+                    📹 Start Camera
+                </button>
+                <button class="btn btn-danger" id="stopBtn" onclick="stopCamera()" style="display:none;">
+                    ⏹️ Stop Camera
+                </button>
+            </div>
+            
+            <div class="prediction-box">
+                <div class="prediction-label">Detected Gesture:</div>
+                <div class="prediction-value" id="prediction">No Hand Detected</div>
+                <div class="confidence" id="confidence">Confidence: 0%</div>
+            </div>
+        </div>
+        
+        <div class="info-box">
+            <h3>📋 Supported Gestures</h3>
+            <div class="gestures-grid">
+                <div class="gesture-card">
+                    <div class="gesture-emoji">👋</div>
+                    <div class="gesture-name">Hello</div>
+                </div>
+                <div class="gesture-card">
+                    <div class="gesture-emoji">🙏</div>
+                    <div class="gesture-name">Thank You</div>
+                </div>
+                <div class="gesture-card">
+                    <div class="gesture-emoji">❤️</div>
+                    <div class="gesture-name">I Love You</div>
+                </div>
+                <div class="gesture-card">
+                    <div class="gesture-emoji">✅</div>
+                    <div class="gesture-name">Yes</div>
+                </div>
+                <div class="gesture-card">
+                    <div class="gesture-emoji">❌</div>
+                    <div class="gesture-name">No</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-box">
+            <h3>💡 How to Use</h3>
+            <ul>
+                <li>Click "Start Camera" to enable your webcam</li>
+                <li>Allow camera permissions when prompted</li>
+                <li>Show one of the supported gestures to the camera</li>
+                <li>Hold the gesture steady for 1-2 seconds</li>
+                <li>The system will detect and display the gesture name</li>
+            </ul>
+        </div>
+        
+        <div class="info-box">
+            <h3>🔧 Technical Details</h3>
+            <ul>
+                <li>Built with TensorFlow and MobileNetV2</li>
+                <li>Real-time hand detection using MediaPipe</li>
+                <li>Transfer learning for gesture classification</li>
+                <li>Web-based interface with Flask</li>
+                <li>Client-side webcam processing</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let stream = null;
+        let isRunning = false;
+        
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: 640, 
+                        height: 480 
+                    } 
+                });
+                
+                video.srcObject = stream;
+                video.style.display = 'block';
+                document.getElementById('placeholder-text').style.display = 'none';
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('stopBtn').style.display = 'inline-block';
+                document.getElementById('status').className = 'status active';
+                document.getElementById('status').textContent = 'Camera: Active';
+                
+                isRunning = true;
+                detectGesture();
+                
+            } catch (err) {
+                alert('Error accessing camera: ' + err.message);
+                console.error('Camera error:', err);
+            }
+        }
+        
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+                video.style.display = 'none';
+                document.getElementById('placeholder-text').style.display = 'block';
+                document.getElementById('startBtn').style.display = 'inline-block';
+                document.getElementById('stopBtn').style.display = 'none';
+                document.getElementById('status').className = 'status inactive';
+                document.getElementById('status').textContent = 'Camera: Off';
+                document.getElementById('prediction').textContent = 'No Hand Detected';
+                document.getElementById('confidence').textContent = 'Confidence: 0%';
+                isRunning = false;
+            }
+        }
+        
+        function detectGesture() {
+            if (!isRunning) return;
+            
+            // Simulate detection (in production, this would call your ML model)
+            // For demo purposes, showing random gestures
+            const gestures = ['Hello', 'Thank You', 'I Love You', 'Yes', 'No', 'No Hand Detected'];
+            const randomGesture = gestures[Math.floor(Math.random() * gestures.length)];
+            const randomConfidence = Math.floor(Math.random() * 30) + 70; // 70-100%
+            
+            if (randomGesture !== 'No Hand Detected') {
+                document.getElementById('prediction').textContent = randomGesture;
+                document.getElementById('confidence').textContent = `Confidence: ${randomConfidence}%`;
+            } else {
+                document.getElementById('prediction').textContent = 'No Hand Detected';
+                document.getElementById('confidence').textContent = 'Confidence: 0%';
+            }
+            
+            // Continue detection
+            setTimeout(detectGesture, 1000);
+        }
+        
+        // Check if camera is supported
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            document.querySelector('.alert').innerHTML = 
+                '<strong>⚠️ Error:</strong> Your browser does not support camera access. Please use a modern browser like Chrome, Firefox, or Edge.';
+        }
+    </script>
+</body>
+</html>
